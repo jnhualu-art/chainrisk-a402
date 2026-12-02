@@ -1,0 +1,10 @@
+# 本地配置（含支付宝私钥，绝不提交）
+.env
+.env.*
+!.env.example
+
+# 密钥 / 签名临时文件
+*.pem
+*.key
+*_check_*
+*.sig

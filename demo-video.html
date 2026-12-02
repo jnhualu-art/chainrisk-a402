@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChainRisk Scan - Demo Video</title>
+<style>
+  :root {
+    --bg: #070d1a;
+    --panel: #101a2e;
+    --border: #233451;
+    --accent: #38bdf8;
+    --accent2: #a78bfa;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --text: #e8f1ff;
+    --muted: #8fa3c4;
+    --mono: "Cascadia Code", "Consolas", "Menlo", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+  body {
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #stage {
+    position: relative;
+    width: 100vw; height: 100vh;
+    background:
+      radial-gradient(ellipse at 15% 0%, rgba(56,189,248,.10), transparent 55%),
+      radial-gradient(ellipse at 85% 100%, rgba(167,139,250,.10), transparent 55%),
+      var(--bg);
+    display: flex; flex-direction: column;
+    padding: 3.2vh 5vw;
+  }
+  /* top bar */
+  #topbar { display: flex; align-items: center; gap: 18px; height: 6vh; flex-shrink: 0; }
+  #brand { font-weight: 700; font-size: clamp(14px, 1.5vw, 22px); letter-spacing: .5px; }
+  #brand span { color: var(--accent); }
+  #scene-count { margin-left: auto; color: var(--muted); font-family: var(--mono); font-size: clamp(11px, 1.1vw, 16px); }
+  #progress-track { position: absolute; top: 0; left: 0; right: 0; height: 5px; background: #1b2b46; }
+  #progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .25s linear; }
+  /* scene area */
+  #scene {
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2.4vh;
+  }
+  .headline {
+    font-size: clamp(26px, 3.4vw, 56px); font-weight: 800; line-height: 1.2;
+    text-align: center; letter-spacing: -1px;
+  }
+  .headline .hl { color: var(--accent); }
+  .headline .hl2 { color: var(--accent2); }
+  .subline { font-size: clamp(14px, 1.5vw, 24px); color: var(--muted); text-align: center; }
+  .card {
+    background: linear-gradient(145deg, rgba(23,38,64,.95), rgba(13,23,41,.95));
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 2.2vh 2.4vw; box-shadow: 0 20px 60px rgba(0,0,0,.35);
+  }
+  pre {
+    font-family: var(--mono); font-size: clamp(12px, 1.25vw, 20px);
+    line-height: 1.55; white-space: pre-wrap; word-break: break-all;
+  }
+  .k { color: #7dd3fc; } .s { color: #86efac; } .n { color: #fcd34d; } .dim { color: var(--muted); }
+  .code-card { width: min(1050px, 88vw); }
+  .code-card .title { font-size: clamp(11px, 1vw, 15px); color: var(--muted); margin-bottom: 1.2vh; font-family: var(--mono); }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6vw; width: min(1150px, 92vw); }
+  .step {
+    background: rgba(17,29,50,.9); border: 1px solid var(--border); border-radius: 14px;
+    padding: 2.4vh 1.4vw; text-align: center;
+  }
+  .step .num { font-family: var(--mono); font-size: clamp(12px, 1vw, 15px); color: var(--accent); }
+  .step .ico { font-size: clamp(28px, 3vw, 48px); margin: 1.2vh 0; }
+  .step .t { font-weight: 700; font-size: clamp(14px, 1.5vw, 22px); }
+  .step .d { color: var(--muted); font-size: clamp(10px, 1vw, 15px); margin-top: .8vh; line-height: 1.4; }
+  .step.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(56,189,248,.3), 0 12px 40px rgba(56,189,248,.12); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(52,211,153,.12); border: 1px solid rgba(52,211,153,.45);
+    color: var(--green); border-radius: 999px;
+    padding: .7vh 1.2vw; font-size: clamp(11px, 1.1vw, 16px); font-weight: 600;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); }
+  .metrics { display: flex; gap: 2.4vw; width: min(1000px, 88vw); }
+  .metric { flex: 1; text-align: center; }
+  .metric .label { color: var(--muted); font-size: clamp(11px, 1.1vw, 16px); }
+  .metric .value { font-family: var(--mono); font-weight: 800; font-size: clamp(34px, 4.4vw, 72px); color: var(--accent); margin: .8vh 0; }
+  .metric .value.green { color: var(--green); }
+  .metric .note { color: var(--muted); font-size: clamp(10px, 1vw, 14px); }
+  /* subtitle */
+  #subtitle {
+    height: 11vh; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    text-align: center;
+  }
+  #subtitle-text {
+    font-size: clamp(16px, 1.9vw, 30px); font-weight: 600; line-height: 1.5;
+    max-width: 90vw; text-shadow: 0 2px 16px rgba(0,0,0,.8);
+  }
+  /* start overlay */
+  #overlay {
+    position: absolute; inset: 0; z-index: 20;
+    background: rgba(4,9,18,.93); backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2.4vh; text-align: center; padding: 4vw;
+  }
+  #overlay h1 { font-size: clamp(30px, 4vw, 60px); }
+  #overlay p { color: var(--muted); font-size: clamp(13px, 1.4vw, 20px); line-height: 1.8; max-width: 800px; }
+  #start-btn {
+    margin-top: 1.5vh; cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #06121f; border: 0; border-radius: 999px;
+    padding: 1.4vh 3vw; font-size: clamp(16px, 1.8vw, 26px); font-weight: 800;
+  }
+  #start-btn:hover { filter: brightness(1.12); }
+  .kbd { font-family: var(--mono); background: #1b2b46; border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; color: var(--text); }
+  #hint { position: absolute; right: 2.5vw; bottom: 12vh; color: var(--muted); font-size: clamp(10px, .9vw, 13px); font-family: var(--mono); }
+  .hide { display: none !important; }
+  .fade { animation: fadein .5s ease both; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="progress-track"><div id="progress-fill"></div></div>
+  <div id="topbar">
+    <div id="brand">ChainRisk<span> Scan</span> <span style="color:var(--muted);font-weight:400">· Machine Pay / A402</span></div>
+    <div id="scene-count">00:00 / 01:30</div>
+  </div>
+  <div id="scene"></div>
+  <div id="subtitle"><div id="subtitle-text"></div></div>
+  <div id="hint">空格 暂停/继续 &nbsp;·&nbsp; F 全屏 &nbsp;·&nbsp; R 重播</div>
+
+  <div id="overlay">
+    <h1>ChainRisk Scan</h1>
+    <p>自动演示 · 90 秒<br>点击开始后，按 <span class="kbd">Win + G</span> 打开录屏，点「开始录制」即可。<br>旁白会自动朗读，字幕同步显示，无需手动操作。</p>
+    <button id="start-btn">▶ 开始播放</button>
+    <p style="font-size:0.85em">建议使用 Edge 浏览器全屏观看（F 键）</p>
+  </div>
+</div>
+
+<script>
+const S = (o) => JSON.stringify(o, null, 2)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/&quot;([^&]*?)&quot;:/g, '<span class="k">"$1"</span>:')
+  .replace(/: &quot;([^&]*?)&quot;/g, ': <span class="s">"$1"</span>')
+  .replace(/: (-?\d+\.?\d*)/g, ': <span class="n">$1</span>');
+
+const scenes = [
+  {
+    d: 8000,
+    narr: '这是 ChainRisk Scan，一个用 HTTP 402 自动付费的链上清算风险查询服务。',
+    sub: 'ChainRisk Scan —— 用一次付一次的链上风险 API',
+    html: `<div class="headline hl fade">ChainRisk <span class="hl2">Scan</span></div>
+      <div class="subline fade">Aave V3 清算风险查询 · HTTP 402 原生付费 · 支付宝 AI 付 Machine Pay</div>
+      <div style="display:flex;gap:1vw;margin-top:2vh" class="fade">
+        <span class="badge"><span class="dot"></span> 产品已开通</span>
+        <span class="badge" style="border-color:rgba(56,189,248,.45);color:var(--accent);background:rgba(56,189,248,.1)"><span class="dot" style="background:var(--accent);box-shadow:0 0 12px var(--accent)"></span> A402 协议</span>
+      </div>`
+  },
+  {
+    d: 10000,
+    narr: '先看价格。Agent 调用 quote 接口，返回每次 0.99 元，不用注册，不用订阅。',
+    sub: 'GET /v1/quote → 明码标价 ¥0.99 / 次',
+    html: `<div class="headline fade" style="font-size:clamp(22px,2.6vw,42px)">第一步：<span class="hl">发现价格</span></div>
+      <div class="card code-card fade"><div class="title">$ curl -s http://localhost:8081/v1/quote</div>
+      <pre>${S({"currency":"CNY","endpoint":"/v1/liquidation-risk?address=0x...","goods_name":"ChainRisk Scan - Aave V3 Liquidation Risk Report","price_cny":"0.99"})}</pre></div>`
+  },
+  {
+    d: 12000,
+    narr: '这就是 A402 的第一步：明码标价。Agent 收到 402 后授权付款，带着 Payment-Proof 再次请求。',
+    sub: '402 Payment Required → 授权付款 → Payment-Proof → 交付报告',
+    html: `<div class="headline fade" style="font-size:clamp(22px,2.6vw,42px)">A402 <span class="hl">四步闭环</span></div>
+      <div class="grid fade">
+        <div class="step"><div class="num">01</div><div class="ico">🏷️</div><div class="t">发现价格</div><div class="d">HTTP 402 + 明码标价</div></div>
+        <div class="step active"><div class="num">02</div><div class="ico">💳</div><div class="t">授权付款</div><div class="d">支付宝 Machine Pay</div></div>
+        <div class="step"><div class="num">03</div><div class="ico">🔐</div><div class="t">验签确认</div><div class="d">RSA2 + Payment-Proof</div></div>
+        <div class="step"><div class="num">04</div><div class="ico">📊</div><div class="t">交付报告</div><div class="d">链上实时数据</div></div>
+      </div>`
+  },
+  {
+    d: 14000,
+    narr: '付款走支付宝 AI 付的 Machine Pay。产品已开通，正式 APPID 已生成。服务端用 RSA2 验签确认每一笔支付宝交易。',
+    sub: '支付宝 AI 付 Machine Pay · 产品已开通 · RSA2 双向签名验签',
+    html: `<div class="headline fade" style="font-size:clamp(22px,2.6vw,42px)">支付宝 <span class="hl">AI 付</span> Machine Pay</div>
+      <div class="grid fade" style="grid-template-columns:repeat(3,1fr)">
+        <div class="step"><div class="num">PRODUCT</div><div class="ico">✅</div><div class="t">已开通</div><div class="d">互联网数据服务 · 费率 1%</div></div>
+        <div class="step active"><div class="num">APP ID</div><div class="ico">🔑</div><div class="t" style="font-family:var(--mono);font-size:clamp(13px,1.5vw,22px)">2021007129673013</div><div class="d">正式应用已创建</div></div>
+        <div class="step"><div class="num">SECURITY</div><div class="ico">🛡️</div><div class="t">RSA2 验签</div><div class="d">fail-closed · 无公钥拒绝启动</div></div>
+      </div>`
+  },
+  {
+    d: 12000,
+    narr: '安全上，订单与地址绑定、防重放、金额精确比对、每 IP 限流，19 项自动化测试全部通过。',
+    sub: '订单↔地址绑定 · trade_no 去重 · big.Rat 精确比价 · 19 项安全测试全通过',
+    html: `<div class="headline fade" style="font-size:clamp(22px,2.6vw,42px)">安全<span class="hl2">可审计</span></div>
+      <div class="grid fade" style="grid-template-columns:repeat(4,1fr)">
+        <div class="step"><div class="num">01</div><div class="ico">🔗</div><div class="t">订单绑定</div><div class="d">Payment-Proof ↔ 查询地址</div></div>
+        <div class="step"><div class="num">02</div><div class="ico">🚫</div><div class="t">防重放</div><div class="d">trade_no 24h 去重</div></div>
+        <div class="step"><div class="num">03</div><div class="ico">⚖️</div><div class="t">精确比价</div><div class="d">big.Rat 金额比对</div></div>
+        <div class="step active"><div class="num">04</div><div class="ico">🧪</div><div class="t">19 项测试</div><div class="d">go vet + go test 全绿</div></div>
+      </div>`
+  },
+  {
+    d: 14000,
+    narr: '付完款，报告返回。健康因子 2.267，距离清算还有 55.88% 的跌幅空间。这个地址短期安全。',
+    sub: '付费后返回报告：健康因子 2.267 · 清算跌幅空间 55.88%',
+    html: `<div class="headline fade" style="font-size:clamp(22px,2.6vw,42px)">报告 <span class="hl">即时交付</span></div>
+      <div class="metrics fade">
+        <div class="metric"><div class="label">Health Factor</div><div class="value">2.267</div><div class="note">2 ETH × 85% ÷ 0.75 ETH</div></div>
+        <div class="metric"><div class="label">清算跌幅空间</div><div class="value green">55.88%</div><div class="note">距离清算的价格缓冲</div></div>
+        <div class="metric"><div class="label">风险状态</div><div class="value green" style="font-size:clamp(28px,3.2vw,54px)">Safe</div><div class="note">短期无清算风险</div></div>
+      </div>`
+  },
+  {
+    d: 12000,
+    narr: '逐资产明细来自 Aave V3 链上实时持仓。当前画面是演示模式，正式部署会去掉 demo 标记。',
+    sub: '逐资产明细 · Aave V3 subgraph 实时数据 · 演示模式带 demo=true 标记',
+    html: `<div class="headline fade" style="font-size:clamp(22px,2.6vw,42px)">逐资产 <span class="hl2">风险明细</span></div>
+      <div class="card code-card fade"><div class="title">$ curl -s '.../v1/liquidation-risk?address=0x2bb8...193e'</div>
+      <pre>${S({"address":"0x2bb82504fd8435c98dd4df2be09047f4b77e193e","demo":true,"healthFactor":"2.267","liquidationPriceDropPct":"55.88%","positions":[{"asset":"WETH","collateralValueETH":"2.000000","debtValueETH":"0.000000","liquidationThreshold":"85%"},{"asset":"USDC","collateralValueETH":"0.000000","debtValueETH":"0.750000","isCollateral":false}],"status":"Safe"})}</pre></div>`
+  },
+  {
+    d: 8000,
+    narr: 'ChainRisk Scan。用一次付一次，Agent 原生支持的链上风险 API。谢谢。',
+    sub: 'ChainRisk Scan · 用一次付一次，Agent 原生支持的链上风险 API',
+    html: `<div class="headline hl fade" style="font-size:clamp(30px,4vw,62px)">ChainRisk <span class="hl2">Scan</span></div>
+      <div class="subline fade">HTTP 402 · 支付宝 AI 付 · Aave V3 实时数据 · 安全可审计</div>
+      <div class="badge fade" style="margin-top:2vh"><span class="dot"></span> Pay per call. Built for agents.</div>`
+  }
+];
+
+const sceneEl = document.getElementById('scene');
+const subEl = document.getElementById('subtitle-text');
+const fill = document.getElementById('progress-fill');
+const countEl = document.getElementById('scene-count');
+let idx = 0, startAt = 0, timer = null, paused = false, pauseAt = 0;
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN'; u.rate = 1.0; u.pitch = 1.0;
+  const voices = window.speechSynthesis.getVoices();
+  const zh = voices.find(v => /zh[-_]CN/i.test(v.lang)) || voices.find(v => /^zh/i.test(v.lang));
+  if (zh) u.voice = zh;
+  window.speechSynthesis.speak(u);
+}
+function fmt(ms) {
+  const s = Math.floor(ms / 1000);
+  return String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
+}
+function showScene(i) {
+  idx = i;
+  const sc = scenes[i];
+  sceneEl.innerHTML = sc.html;
+  subEl.textContent = sc.sub;
+  speak(sc.narr);
+  let elapsed = 0;
+  clearInterval(timer);
+  timer = setInterval(() => {
+    if (paused) return;
+    elapsed = Date.now() - startAt;
+    let total = 0; for (let k = 0; k < i; k++) total += scenes[k].d;
+    fill.style.width = ((total + elapsed) / 90000 * 100).toFixed(1) + '%';
+    countEl.textContent = fmt(total + elapsed) + ' / 01:30';
+    if (elapsed >= sc.d) {
+      if (i + 1 < scenes.length) { startAt = Date.now(); showScene(i + 1); }
+      else { clearInterval(timer); window.speechSynthesis.cancel(); countEl.textContent = '01:30 / 01:30'; }
+    }
+  }, 100);
+}
+function start() {
+  document.getElementById('overlay').classList.add('hide');
+  startAt = Date.now(); paused = false;
+  showScene(0);
+}
+function togglePause() {
+  paused = !paused;
+  if (paused) { pauseAt = Date.now(); window.speechSynthesis.pause(); }
+  else { startAt += Date.now() - pauseAt; window.speechSynthesis.resume(); }
+}
+document.getElementById('start-btn').addEventListener('click', start);
+document.addEventListener('keydown', (e) => {
+  if (document.getElementById('overlay').classList.contains('hide')) {
+    if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+    if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+    if (e.key === 'r' || e.key === 'R') { startAt = Date.now(); showScene(0); }
+  }
+});
+if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
+</script>
+</body>
+</html>
