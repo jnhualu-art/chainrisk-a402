@@ -8,3 +8,6 @@
 *.key
 *_check_*
 *.sig
+
+# 录制的演示视频（单独上传，不进代码仓库）
+demo-video-output/
