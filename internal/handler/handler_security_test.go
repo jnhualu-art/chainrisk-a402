@@ -77,3 +77,40 @@ func TestOrderReplayAndCrossAddress(t *testing.T) {
 		t.Fatal("SECURITY FAILURE: same trade_no reused across orders")
 	}
 }
+
+// Landing page must be static HTML: no request input reflected, and it must
+// carry CSP + nosniff. Links get sharecode appended client-side with a strict
+// whitelist regex, so an attacker-controlled sharecode cannot inject markup.
+func TestLandingPageIsStaticAndHardened(t *testing.T) {
+	h := New(Config{DemoMode: true})
+	// Attacker tries reflected XSS through both query and path.
+	req := httptest.NewRequest(http.MethodGet, "/?sharecode=%3Cscript%3Ealert(1)%3C%2Fscript%3E", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("landing status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, "<script>alert") {
+		t.Fatal("SECURITY FAILURE: request input reflected into HTML")
+	}
+	if !strings.Contains(body, "Content-Security") && rec.Header().Get("Content-Security-Policy") == "" {
+		t.Fatal("missing CSP header")
+	}
+	if rec.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatal("missing nosniff header")
+	}
+	if !strings.Contains(body, "ChainRisk") || !strings.Contains(body, "/v1/quote") {
+		t.Fatal("landing page missing expected content")
+	}
+}
+
+// Unknown paths must 404, never serve the landing page (avoid route confusion).
+func TestLandingPageUnknownPath404(t *testing.T) {
+	h := New(Config{DemoMode: true})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/not-a-route", nil))
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("unknown path status = %d, want 404", rec.Code)
+	}
+}

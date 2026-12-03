@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"math/big"
 	"net"
@@ -173,6 +174,19 @@ func New(cfg Config) http.Handler {
 	orders := newOrderStore()
 	rates := newRateLimiter()
 
+	// Landing page: purely static HTML. The sharecode is appended client-side
+	// from location.search so the server never reflects request input into HTML.
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'")
+		_, _ = io.WriteString(w, landingHTML)
+	})
+
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{
 			"status": "ok", "service": "ChainRisk Scan (Machine Pay / A402)",
@@ -304,6 +318,73 @@ func New(cfg Config) http.Handler {
 
 	return cors(mux, cfg.AllowedOrigins)
 }
+
+// landingHTML is a constant: no user input is ever interpolated into it.
+// Links append the current ?sharecode=... at click time (see inline script),
+// which keeps the server-side handler free of any reflection.
+const landingHTML = `<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChainRisk Scan · 链上清算风险 API</title>
+<style>
+:root{--bg:#0b1020;--panel:#141d33;--bd:#263554;--ac:#38bdf8;--ac2:#a78bfa;--fg:#e8f1ff;--mut:#93a4c4;--gr:#34d399}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(ellipse at 15% 0%,#38bdf818,transparent 55%),radial-gradient(ellipse at 85% 100%,#a78bfa18,transparent 55%),var(--bg);color:var(--fg);font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;min-height:100vh;padding:48px 20px}
+.wrap{max-width:920px;margin:0 auto}
+.badge{display:inline-flex;align-items:center;gap:8px;background:#34d3991f;border:1px solid #34d39966;color:var(--gr);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600}
+h1{font-size:clamp(30px,5vw,52px);margin:20px 0 12px;letter-spacing:-1px}
+h1 span{color:var(--ac)}
+.sub{color:var(--mut);font-size:clamp(15px,2vw,19px);line-height:1.7;max-width:720px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:32px 0}
+.card{background:linear-gradient(145deg,#17233c,#101a2e);border:1px solid var(--bd);border-radius:14px;padding:20px}
+.card .k{color:var(--mut);font-size:13px;margin-bottom:8px}
+.card .v{font-size:24px;font-weight:700}
+.card .v small{font-size:14px;color:var(--mut);font-weight:400}
+h2{font-size:20px;margin:28px 0 12px;color:var(--ac2)}
+.ep{display:flex;align-items:center;gap:12px;background:#101a2e;border:1px solid var(--bd);border-radius:10px;padding:13px 16px;margin-bottom:8px;flex-wrap:wrap}
+.m{font-family:monospace;font-size:12px;font-weight:700;color:#06121f;background:var(--gr);border-radius:5px;padding:3px 8px}
+.ep a{font-family:monospace;color:var(--ac);font-size:14px;text-decoration:none;word-break:break-all}
+.ep a:hover{text-decoration:underline}
+.ep .d{color:var(--mut);font-size:13px;margin-left:auto}
+pre{background:#0a1120;border:1px solid var(--bd);border-radius:10px;padding:16px;color:#b8d4ff;font-size:13px;line-height:1.6;overflow:auto;font-family:Consolas,monospace}
+.links{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+.links a{color:var(--ac2);text-decoration:none;font-size:14px}
+.links a:hover{text-decoration:underline}
+footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--bd);color:var(--mut);font-size:12px;line-height:1.7}
+</style></head><body><div class="wrap">
+<span class="badge">● Machine Pay / A402 · HTTP 402 原生付费</span>
+<h1>ChainRisk <span>Scan</span></h1>
+<p class="sub">用 AI Agent 一句话查询任意钱包的清算风险。请求接口 → 收到 HTTP 402 与明码标价 → 授权付款 → 携带凭证取回 Aave V3 实时风险报告。一次一付，不用注册订阅。</p>
+<div class="cards">
+<div class="card"><div class="k">单价</div><div class="v">¥0.99 <small>/ 次</small></div></div>
+<div class="card"><div class="k">数据源</div><div class="v">Aave V3 <small>链上实时</small></div></div>
+<div class="card"><div class="k">支付</div><div class="v">支付宝 AI 付 <small>Machine Pay</small></div></div>
+</div>
+<h2>可用接口（点击直接调用）</h2>
+<div class="ep"><span class="m">GET</span><a href="/health" data-link>/health</a><span class="d">服务健康检查</span></div>
+<div class="ep"><span class="m">GET</span><a href="/v1/quote" data-link>/v1/quote</a><span class="d">获取明码标价</span></div>
+<div class="ep"><span class="m">GET</span><a href="/v1/liquidation-risk?address=0x2bb82504fd8435c98dd4df2be09047f4b77e193e" data-link>/v1/liquidation-risk?address=0x...</a><span class="d">清算风险报告</span></div>
+<h2>响应示例</h2>
+<pre>{"healthFactor":"2.267","liquidationPriceDropPct":"55.88%","status":"Safe",
+ "recommendation":"健康因子充足，短期内无清算风险。","demo":true}</pre>
+<div class="links">
+<a href="https://github.com/jnhualu-art/chainrisk-a402" target="_blank" rel="noopener">📦 GitHub 仓库</a>
+<a href="https://raw.githubusercontent.com/jnhualu-art/chainrisk-a402/demo-video/ChainRisk-Scan-demo.webm" target="_blank" rel="noopener">🎬 90 秒演示视频</a>
+</div>
+<footer>当前为演示部署（DEMO_MODE=1），报告带 <code>demo:true</code> 标记，不产生真实扣款。<br>生产部署需配置 service_id 并关闭 DEMO_MODE，未付款请求返回 402 Payment Required。</footer>
+</div>
+<script>
+// Append the platform's sharecode to same-origin links so clicks stay authorized.
+var q = new URLSearchParams(location.search).get('sharecode');
+if (q && /^[A-Za-z0-9]{1,64}$/.test(q)) {
+  document.querySelectorAll('a[data-link]').forEach(function(a){
+    var u = new URL(a.getAttribute('href'), location.href);
+    u.searchParams.set('sharecode', q);
+    a.href = u.toString();
+  });
+}
+</script>
+</body></html>`
 
 // buildPaidReport fetches real on-chain data. No demo fallback on the paid path.
 func buildPaidReport(client *aave.Client, address string) (*risk.RiskReport, error) {
