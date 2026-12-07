@@ -1,0 +1,56 @@
+{
+  "type": "agent",
+  "name": "ChainRisk Scan Trusted Agent",
+  "description": "Accountable Aave V3 liquidation-risk agent. A paying caller receives a health-factor report; the call is settled with a sponsored x402 transfer and anchored as a hash-chained audit memo on Concordium testnet, so anyone can verify who was served and what was returned.",
+  "version": "0.1.0",
+  "active": true,
+  "url": "https://github.com/jnhualu-art/chainrisk-a402",
+  "image": "",
+  "provider": {
+    "name": "ChainRisk",
+    "url": "https://github.com/jnhualu-art/chainrisk-a402",
+    "support_contact": "jnhua.lu@gmail.com"
+  },
+  "services": [
+    {
+      "name": "risk-api",
+      "endpoint": "https://chainrisk-a402.app.workbuddy.host/?sharecode=GALQLHN2G6",
+      "version": "1.0"
+    },
+    {
+      "name": "x402-discovery",
+      "endpoint": "https://chainrisk-a402.app.workbuddy.host/.well-known/x402.json",
+      "version": "2.0"
+    },
+    {
+      "name": "concordium-agent-registry-mcp",
+      "endpoint": "https://agent-registry-mcp.concordium.com/mcp",
+      "version": "0.1.0"
+    }
+  ],
+  "supportedTrust": ["concordium-verified-id", "crypto-economic"],
+  "capabilities": {
+    "a2aVersion": "0.2",
+    "mcpVersion": "2024-11-05",
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://eips.ethereum.org/EIPS/eip-8004",
+        "required": true,
+        "description": "ERC-8004 / CIS-8004 Agent Registry identity card, integrity-anchored by SHA-256."
+      },
+      {
+        "uri": "https://x402.org/spec/v2",
+        "required": true,
+        "description": "HTTP 402 pay-per-call risk report with Protocol 10 sponsored-fee settlement on Concordium testnet; caller pays 0 CCD gas."
+      },
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "required": false,
+        "description": "Verified by Concordium badge. Added after owner identity is verified; intentionally absent from this pre-registration card."
+      }
+    ]
+  },
+  "registrations": []
+}
