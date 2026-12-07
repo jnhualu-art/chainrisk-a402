@@ -24,8 +24,12 @@ async function main() {
   }
 
   let ok = true;
+  // Object.hasOwn, not `in`: prototype properties must not satisfy a check.
+  if (typeof card !== 'object' || card === null || Array.isArray(card)) {
+    return fail('agent-card.json must be a JSON object');
+  }
   for (const k of REQUIRED) {
-    if (!(k in card)) ok = fail(`missing required field: ${k}`) && ok;
+    if (!Object.hasOwn(card, k)) ok = fail(`missing required field: ${k}`) && ok;
   }
   if (card.type !== 'agent') ok = fail(`type must be "agent", got ${JSON.stringify(card.type)}`) && ok;
   if (typeof card.active !== 'boolean') ok = fail('active must be boolean') && ok;
@@ -49,7 +53,9 @@ async function main() {
   console.log(`bytes: ${raw.length}`);
   console.log(`sha256_hex: ${sha256}`);
   console.log(`metadata_hash_hex (for build_register): ${sha256}`);
-  console.log(`card_url_for_agent_uri: ${process.env.CARD_URL || '(set CARD_URL to the exact public URL you will pin on-chain)'}`);
+  // Sanitize env output: strip control chars to prevent terminal/log injection.
+  const envURL = String(process.env.CARD_URL || '').replace(/[\x00-\x1f\x7f]/g, '').slice(0, 512);
+  console.log(`card_url_for_agent_uri: ${envURL || '(set CARD_URL to the exact public URL you will pin on-chain)'}`);
   console.log(ok ? 'card-verify: PASS' : 'card-verify: FAILED');
   if (!ok) process.exitCode = 1;
 }
